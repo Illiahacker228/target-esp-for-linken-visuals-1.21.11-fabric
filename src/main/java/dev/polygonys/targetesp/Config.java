@@ -18,15 +18,19 @@ public class Config {
     public static final String[] HEART_COLOR_NAMES = {"Зелёное", "Белое"};
     public static final int[] HEART_COLORS = {0x3CFF78, 0xEBF0FF};
 
-    public boolean heart = true;
     public int heartColor = 0;
     public int heartSize = 100; // %
 
-    public boolean cat = true;
     public int catSize = 100; // %
 
+    public static final String[] STYLE_NAMES = {"Души Новые", "Сердце", "Кот"};
+    public static final int SOULS = 0;
+    public static final int HEART = 1;
+    public static final int CAT = 2;
+
+    public int style = SOULS; // одновременно работает только один
+
     public boolean enabled = true;
-    public boolean newSouls = true;
     public boolean players = true;
     public boolean mobs = true;
     public int color = 0;
@@ -34,7 +38,7 @@ public class Config {
     public int size = 100;      // %
     public int speed = 100;     // %
     public int tail = 100;      // %
-    public int distance = 16;   // блоки
+    public int range = 3;       // эффект только ближе этого числа блоков
     public int hold = 2;        // секунды после того, как увёл прицел
 
     public static Config load() {
@@ -44,6 +48,7 @@ public class Config {
                 if (c != null) {
                     c.color = Math.floorMod(c.color, COLORS.length);
                     c.heartColor = Math.floorMod(c.heartColor, HEART_COLORS.length);
+                    c.style = Math.floorMod(c.style, STYLE_NAMES.length);
                     return c;
                 }
             }

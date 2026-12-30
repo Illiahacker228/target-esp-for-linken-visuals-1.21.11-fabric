@@ -13,8 +13,11 @@ public class MenuScreen extends Screen {
     private static final int H = 192;
     private int row;
 
-    public MenuScreen() {
+    private final Screen parent;
+
+    public MenuScreen(Screen parent) {
         super(Text.literal("Target ESP"));
+        this.parent = parent;
     }
 
     @Override
@@ -22,21 +25,26 @@ public class MenuScreen extends Screen {
         Config c = TargetEspClient.config;
         row = 0;
         option(() -> "Target ESP: " + onOff(c.enabled), () -> c.enabled = !c.enabled);
-        option(() -> "Души Новые: " + onOff(c.newSouls), () -> c.newSouls = !c.newSouls);
-        option(() -> "Цвет душ: " + Config.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Config.COLORS.length);
-        option(() -> "Количество душ: " + c.count, () -> c.count = next(c.count, 2, 5, 1));
-        option(() -> "Размер душ: " + c.size + "%", () -> c.size = next(c.size, 50, 200, 25));
-        option(() -> "Скорость: " + c.speed + "%", () -> c.speed = next(c.speed, 50, 200, 25));
-        option(() -> "Длина хвоста: " + c.tail + "%", () -> c.tail = next(c.tail, 50, 175, 25));
-        option(() -> "Сердце: " + onOff(c.heart), () -> c.heart = !c.heart);
-        option(() -> "Цвет сердца: " + Config.HEART_COLOR_NAMES[c.heartColor],
-                () -> c.heartColor = (c.heartColor + 1) % Config.HEART_COLORS.length);
-        option(() -> "Размер сердца: " + c.heartSize + "%", () -> c.heartSize = next(c.heartSize, 50, 175, 25));
-        option(() -> "Кот: " + onOff(c.cat), () -> c.cat = !c.cat);
-        option(() -> "Размер кота: " + c.catSize + "%", () -> c.catSize = next(c.catSize, 50, 200, 25));
+        option(() -> "Таргет есп: " + Config.STYLE_NAMES[c.style], () -> {
+            c.style = (c.style + 1) % Config.STYLE_NAMES.length;
+            clearAndInit(); // показать настройки выбранного
+        });
+        if (c.style == Config.SOULS) {
+            option(() -> "Цвет душ: " + Config.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Config.COLORS.length);
+            option(() -> "Количество душ: " + c.count, () -> c.count = next(c.count, 2, 5, 1));
+            option(() -> "Размер душ: " + c.size + "%", () -> c.size = next(c.size, 50, 200, 25));
+            option(() -> "Скорость: " + c.speed + "%", () -> c.speed = next(c.speed, 50, 200, 25));
+            option(() -> "Длина хвоста: " + c.tail + "%", () -> c.tail = next(c.tail, 50, 175, 25));
+        } else if (c.style == Config.HEART) {
+            option(() -> "Цвет сердца: " + Config.HEART_COLOR_NAMES[c.heartColor],
+                    () -> c.heartColor = (c.heartColor + 1) % Config.HEART_COLORS.length);
+            option(() -> "Размер сердца: " + c.heartSize + "%", () -> c.heartSize = next(c.heartSize, 50, 175, 25));
+        } else {
+            option(() -> "Размер кота: " + c.catSize + "%", () -> c.catSize = next(c.catSize, 50, 200, 25));
+        }
         option(() -> "Игроки: " + onOff(c.players), () -> c.players = !c.players);
         option(() -> "Мобы: " + onOff(c.mobs), () -> c.mobs = !c.mobs);
-        option(() -> "Дальность: " + c.distance + " бл.", () -> c.distance = next(c.distance, 4, 32, 4));
+        option(() -> "Показывать ближе: " + c.range + " бл.", () -> c.range = next(c.range, 3, 15, 3));
         option(() -> "Держать на цели: " + c.hold + " сек", () -> c.hold = next(c.hold, 0, 5, 1));
     }
 
@@ -70,7 +78,7 @@ public class MenuScreen extends Screen {
     @Override
     public void close() {
         TargetEspClient.config.save();
-        super.close();
+        client.setScreen(parent); // назад в Mod Menu или в игру
     }
 
     @Override

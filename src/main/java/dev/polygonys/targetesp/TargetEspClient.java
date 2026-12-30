@@ -21,7 +21,7 @@ public class TargetEspClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) {
-                if (client.currentScreen == null) client.setScreen(new MenuScreen());
+                if (client.currentScreen == null) client.setScreen(new MenuScreen(null));
             }
         });
 

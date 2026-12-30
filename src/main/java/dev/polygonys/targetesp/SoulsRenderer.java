@@ -32,7 +32,7 @@ public class SoulsRenderer {
     public void render(WorldRenderContext context) {
         Config cfg = TargetEspClient.config;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (!cfg.enabled || (!cfg.newSouls && !cfg.heart && !cfg.cat) || client.player == null || client.world == null) {
+        if (!cfg.enabled || client.player == null || client.world == null) {
             target = null;
             fade = 0;
             return;
@@ -57,7 +57,8 @@ public class SoulsRenderer {
 
         // за стеной и на невидимках эффект не показывается
         boolean visible = target.isAlive() && !target.isInvisible() && client.player.canSee(target);
-        boolean wanted = visible && (now - lastSeen) / 1e9f <= cfg.hold;
+        boolean near = distanceTo(client.player.getCameraPosVec(tickDelta), target.getBoundingBox()) <= cfg.range;
+        boolean wanted = visible && near && (now - lastSeen) / 1e9f <= cfg.hold;
         fade = wanted ? Math.min(1f, fade + dt * 5f) : Math.max(0f, fade - dt * 4f);
         if (!visible || fade <= 0f) {
             if (!wanted) target = null;
@@ -73,10 +74,13 @@ public class SoulsRenderer {
         MatrixStack.Entry entry = context.matrices().peek();
         double time = (now % 3_600_000_000_000L) / 1e9;
 
-        if (cfg.heart && target instanceof PlayerEntity) {
-            heart.render(target, base, rotation, entry, context.consumers(), time, fade);
+        if (cfg.style == Config.HEART) {
+            if (target instanceof PlayerEntity) {
+                heart.render(target, base, rotation, entry, context.consumers(), time, tickDelta, fade);
+            }
+            return;
         }
-        if (cfg.cat) {
+        if (cfg.style == Config.CAT) {
             // картинка по центру тела, всегда лицом к тебе, без вращения
             Vec3d center = base.add(0, target.getHeight() * 0.5, 0);
             // сдвиг строго по линии взгляда: перед моделью, но на экране остаётся по центру
@@ -87,8 +91,8 @@ public class SoulsRenderer {
             float half = (float) (0.4 * cfg.catSize / 100.0 * (1.0 - forward / Math.max(distance, 0.001)));
             quad(context.consumers().getBuffer(RenderLayers.eyes(CAT)), entry,
                     (float) pos.x, (float) pos.y, (float) pos.z, right, up, half, 0xFFFFFF, fade);
+            return;
         }
-        if (!cfg.newSouls) return;
         VertexConsumer buffer = context.consumers().getBuffer(RenderLayers.eyes(GLOW));
         float height = target.getHeight();
         float radius = target.getWidth() * 0.85f + 0.12f;
@@ -119,9 +123,17 @@ public class SoulsRenderer {
         }
     }
 
+    /** Расстояние от глаз до ближайшей точки хитбокса. */
+    private static double distanceTo(Vec3d point, Box box) {
+        double dx = Math.max(0, Math.max(box.minX - point.x, point.x - box.maxX));
+        double dy = Math.max(0, Math.max(box.minY - point.y, point.y - box.maxY));
+        double dz = Math.max(0, Math.max(box.minZ - point.z, point.z - box.maxZ));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
     private LivingEntity findAimed(MinecraftClient client, Config cfg, float tickDelta) {
         Vec3d eye = client.player.getCameraPosVec(tickDelta);
-        Vec3d end = eye.add(client.player.getRotationVec(tickDelta).multiply(cfg.distance));
+        Vec3d end = eye.add(client.player.getRotationVec(tickDelta).multiply(cfg.range));
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
 
@@ -130,6 +142,7 @@ public class SoulsRenderer {
             if (entity instanceof ArmorStandEntity || !living.isAlive() || living.isInvisible()) continue;
             boolean isPlayer = entity instanceof PlayerEntity;
             if (isPlayer ? !cfg.players : !cfg.mobs) continue;
+            if (!isPlayer && cfg.style == Config.HEART) continue; // сердце только на игроках
 
             Box box = entity.getBoundingBox().expand(0.15);
             Optional<Vec3d> hit = box.raycast(eye, end);

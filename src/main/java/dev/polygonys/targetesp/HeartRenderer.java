@@ -25,6 +25,7 @@ import java.util.List;
 public class HeartRenderer {
     private static final Identifier WHITE = Identifier.of("targetesp", "textures/white.png");
     private static final float BASE_HEIGHT = 0.55f; // блоки при размере 100%
+    private static final double NO_GROW_DISTANCE = 3.0; // блоки
     private static final int HIT_COLOR = 0xFF2030;
 
     private final float[][] vertices; // x, y, z, затемнение
@@ -53,23 +54,36 @@ public class HeartRenderer {
     }
 
     public void render(LivingEntity target, Vec3d base, Quaternionf camera, MatrixStack.Entry entry,
-                       VertexConsumerProvider consumers, double time, float fade) {
+                       VertexConsumerProvider consumers, double time, float tickDelta, float fade) {
         Config cfg = TargetEspClient.config;
 
-        // чуть ниже плеч, выдвинуто перед телом в сторону камеры, чтобы модель его не закрывала
+        // точка на груди, чуть ниже плеч
+        double ax = base.x;
+        double ay = base.y + target.getHeight() * 0.68;
+        double az = base.z;
+        double distance = Math.max(0.05, Math.sqrt(ax * ax + ay * ay + az * az));
+
         float size = BASE_HEIGHT * cfg.heartSize / 100f;
+        // ближе этого расстояния сердце на экране больше не растёт
+        size *= (float) Math.min(1.0, distance / NO_GROW_DISTANCE);
+
+        // выдвигаем перед телом строго по линии взгляда, чтобы на экране оно оставалось на груди
+        double forward = Math.min(target.getWidth() * 0.5 + 0.25, distance * 0.5);
+        double keep = 1.0 - forward / distance;
+        float cx = (float) (ax * keep);
+        float cy = (float) (ay * keep);
+        float cz = (float) (az * keep);
+        size *= (float) keep;
+
+        // только что ударили: 1, дальше плавно гаснет
+        float hit = Math.max(0f, Math.min(1f, (target.hurtTime - tickDelta) / 8f));
         double toCameraX = -base.x;
         double toCameraZ = -base.z;
-        double length = Math.max(0.001, Math.sqrt(toCameraX * toCameraX + toCameraZ * toCameraZ));
-        double forward = target.getWidth() * 0.5 + size * 0.45;
-        float cx = (float) (base.x + toCameraX / length * forward);
-        float cy = (float) (base.y + target.getHeight() * 0.68);
-        float cz = (float) (base.z + toCameraZ / length * forward);
 
         // сердцебиение: два толчка подряд
         double beat = (time % 0.85) / 0.85;
         double pulse = Math.exp(-Math.pow((beat - 0.10) / 0.06, 2)) + 0.6 * Math.exp(-Math.pow((beat - 0.32) / 0.07, 2));
-        float scale = size * (float) (1.0 + 0.09 * pulse);
+        float scale = size * (float) (1.0 + 0.09 * pulse + 0.18 * hit);
 
         // лицом к камере, с лёгким покачиванием, чтобы был виден объём
         double yaw = Math.atan2(toCameraX, toCameraZ) + 0.55 * Math.sin(time * 1.3);
@@ -114,7 +128,6 @@ public class HeartRenderer {
         for (int i = 0; i < total; i++) order[i] = visible[i];
         Arrays.sort(order, (a, b) -> Float.compare(depth[b], depth[a]));
 
-        float hit = Math.min(1f, target.hurtTime / 6f);
         int color = mix(Config.HEART_COLORS[cfg.heartColor], HIT_COLOR, hit);
 
         Vector3f light = new Vector3f(-0.4f, 0.6f, 0.7f).normalize().rotate(camera);
