@@ -23,10 +23,14 @@ public class Config {
 
     public int catSize = 100; // %
 
-    public static final String[] STYLE_NAMES = {"Души Новые", "Сердце", "Кот"};
+    public static final String[] STYLE_NAMES = {"Души Новые", "Сердце", "Кот", "Кольцо"};
     public static final int SOULS = 0;
     public static final int HEART = 1;
     public static final int CAT = 2;
+    public static final int RING = 3;
+
+    public int ringColor = 0;   // номер в COLORS
+    public int ringSpeed = 100; // %
 
     public int style = SOULS; // одновременно работает только один
 
@@ -49,6 +53,7 @@ public class Config {
                     c.color = Math.floorMod(c.color, COLORS.length);
                     c.heartColor = Math.floorMod(c.heartColor, HEART_COLORS.length);
                     c.style = Math.floorMod(c.style, STYLE_NAMES.length);
+                    c.ringColor = Math.floorMod(c.ringColor, COLORS.length);
                     return c;
                 }
             }

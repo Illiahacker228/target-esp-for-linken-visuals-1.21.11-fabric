@@ -39,6 +39,10 @@ public class MenuScreen extends Screen {
             option(() -> "Цвет сердца: " + Config.HEART_COLOR_NAMES[c.heartColor],
                     () -> c.heartColor = (c.heartColor + 1) % Config.HEART_COLORS.length);
             option(() -> "Размер сердца: " + c.heartSize + "%", () -> c.heartSize = next(c.heartSize, 50, 175, 25));
+        } else if (c.style == Config.RING) {
+            option(() -> "Цвет кольца: " + Config.COLOR_NAMES[c.ringColor],
+                    () -> c.ringColor = (c.ringColor + 1) % Config.COLORS.length);
+            option(() -> "Скорость кольца: " + c.ringSpeed + "%", () -> c.ringSpeed = next(c.ringSpeed, 50, 200, 25));
         } else {
             option(() -> "Размер кота: " + c.catSize + "%", () -> c.catSize = next(c.catSize, 50, 200, 25));
         }

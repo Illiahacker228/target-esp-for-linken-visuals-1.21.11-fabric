@@ -17,10 +17,11 @@ import org.joml.Vector3f;
 
 import java.util.Optional;
 
-/** Выбор цели и эффекты на ней: "Души Новые", "Сердце" и "Кот". */
+/** Выбор цели и эффекты на ней: "Души Новые", "Сердце", "Кот" и "Кольцо". */
 public class SoulsRenderer {
     private static final Identifier GLOW = Identifier.of("targetesp", "textures/glow.png");
     private static final Identifier CAT = Identifier.of("targetesp", "textures/cat.png");
+    private static final Identifier WHITE = Identifier.of("targetesp", "textures/white.png");
     private static final int FULL_BRIGHT = 0xF000F0;
 
     private final HeartRenderer heart = new HeartRenderer();
@@ -93,6 +94,10 @@ public class SoulsRenderer {
                     (float) pos.x, (float) pos.y, (float) pos.z, right, up, half, 0xFFFFFF, fade);
             return;
         }
+        if (cfg.style == Config.RING) {
+            ring(context, cfg, target, base, entry, right, up, time, fade);
+            return;
+        }
         VertexConsumer buffer = context.consumers().getBuffer(RenderLayers.eyes(GLOW));
         float height = target.getHeight();
         float radius = target.getWidth() * 0.85f + 0.12f;
@@ -119,6 +124,55 @@ public class SoulsRenderer {
                 if (i == 0) {
                     quad(buffer, entry, x, py, z, right, up, half * 1.9f, color, fade * 0.55f);
                 }
+            }
+        }
+    }
+
+    /** Светящееся кольцо ездит вверх-вниз по телу и тянет за собой шлейф. */
+    private static void ring(WorldRenderContext context, Config cfg, LivingEntity target, Vec3d base,
+                             MatrixStack.Entry entry, Vector3f right, Vector3f up, double time, float fade) {
+        int color = Config.COLORS[cfg.ringColor];
+        float radius = target.getWidth() * 0.8f;
+        float height = target.getHeight();
+        double phase = time * 3.0 * cfg.ringSpeed / 100.0;
+        float y = (float) (base.y + height * (0.5 - 0.5 * Math.cos(phase)));
+        // где кольцо было чуть раньше: туда тянется шлейф
+        float tail = (float) (base.y + height * (0.5 - 0.5 * Math.cos(phase - 0.75)));
+        int segments = 64;
+
+        VertexConsumer flat = context.consumers().getBuffer(RenderLayers.eyes(WHITE));
+        for (int i = 0; i < segments; i++) {
+            double a = Math.PI * 2 * i / segments;
+            double b = Math.PI * 2 * (i + 1) / segments;
+            float x1 = (float) (base.x + Math.cos(a) * radius);
+            float z1 = (float) (base.z + Math.sin(a) * radius);
+            float x2 = (float) (base.x + Math.cos(b) * radius);
+            float z2 = (float) (base.z + Math.sin(b) * radius);
+            band(flat, entry, x1, z1, x2, z2, y - 0.018f, y + 0.018f, color, fade, fade);
+            band(flat, entry, x1, z1, x2, z2, tail, y, color, 0f, fade * 0.45f);
+        }
+
+        VertexConsumer glow = context.consumers().getBuffer(RenderLayers.eyes(GLOW));
+        for (int i = 0; i < segments; i++) {
+            double a = Math.PI * 2 * i / segments;
+            quad(glow, entry, (float) (base.x + Math.cos(a) * radius), y, (float) (base.z + Math.sin(a) * radius),
+                    right, up, 0.09f, color, fade * 0.3f);
+        }
+    }
+
+    /** Вертикальная полоска стенки кольца, видна с обеих сторон. */
+    private static void band(VertexConsumer buffer, MatrixStack.Entry entry, float x1, float z1, float x2, float z2,
+                             float bottom, float top, int color, float bottomAlpha, float topAlpha) {
+        float[][] p = {{x1, bottom, z1, bottomAlpha}, {x2, bottom, z2, bottomAlpha},
+                {x2, top, z2, topAlpha}, {x1, top, z1, topAlpha}};
+        for (int[] order : new int[][]{{0, 1, 2, 3}, {3, 2, 1, 0}}) {
+            for (int i : order) {
+                buffer.vertex(entry, p[i][0], p[i][1], p[i][2])
+                        .color((color >> 16) & 255, (color >> 8) & 255, color & 255, (int) (p[i][3] * 255))
+                        .texture(0.5f, 0.5f)
+                        .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV)
+                        .light(FULL_BRIGHT)
+                        .normal(entry, 0, 1, 0);
             }
         }
     }
