@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "targetesp",
+  "version": "${version}",
+  "name": "Target ESP",
+  "description": "Client-side visual effects on the entity you aim at.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.polygonys.targetesp.TargetEspClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
